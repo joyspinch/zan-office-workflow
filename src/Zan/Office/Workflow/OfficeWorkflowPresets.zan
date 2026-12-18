@@ -275,22 +275,22 @@ public static class OfficeWorkflowPresets {
         Dictionary<string, string> p1 = new Dictionary<string, string>();
         p1["path"] = "sales_q4.xlsx";
         p1["sheet"] = "";
-        nodes.Append(dRead.ToNodeJsonValue("n_read_xlsx", 40.0, 140.0, p1));
+        if (dRead != null) { nodes.Append(dRead.ToNodeJsonValue("n_read_xlsx", 40.0, 140.0, p1)); }
 
         Dictionary<string, string> p2 = new Dictionary<string, string>();
         p2["field"] = "状态";
         p2["op"] = "eq";
         p2["value"] = "已完成";
-        nodes.Append(dFilter.ToNodeJsonValue("n_filter", 380.0, 140.0, p2));
+        if (dFilter != null) { nodes.Append(dFilter.ToNodeJsonValue("n_filter", 380.0, 140.0, p2)); }
 
         Dictionary<string, string> p3 = new Dictionary<string, string>();
         p3["templateText"] = "季度经营汇报\n命中记录数：{{count}}\n明细摘要：\n{{input}}";
         p3["outPath"] = "build/workflow_report.docx";
-        nodes.Append(dDocx.ToNodeJsonValue("n_docx", 720.0, 140.0, p3));
+        if (dDocx != null) { nodes.Append(dDocx.ToNodeJsonValue("n_docx", 720.0, 140.0, p3)); }
 
         Dictionary<string, string> p4 = new Dictionary<string, string>();
         p4["outPath"] = "build/workflow_report.pdf";
-        nodes.Append(dPdf.ToNodeJsonValue("n_pdf", 1060.0, 140.0, p4));
+        if (dPdf != null) { nodes.Append(dPdf.ToNodeJsonValue("n_pdf", 1060.0, 140.0, p4)); }
 
         JsonValue edges = JsonValue.NewArray();
         edges.Append(OfficeWorkflowPresets.MakeEdge("e1", "n_read_xlsx", "rows", "n_filter", "rows", "json", ""));
@@ -321,22 +321,22 @@ public static class OfficeWorkflowPresets {
 
         Dictionary<string, string> p1 = new Dictionary<string, string>();
         p1["path"] = "project.zbit";
-        nodes.Append(dRead.ToNodeJsonValue("b_read", 40.0, 140.0, p1));
+        if (dRead != null) { nodes.Append(dRead.ToNodeJsonValue("b_read", 40.0, 140.0, p1)); }
 
         Dictionary<string, string> p2 = new Dictionary<string, string>();
         p2["field"] = "优先级";
         p2["op"] = "contains";
         p2["value"] = "P0";
-        nodes.Append(dFilter.ToNodeJsonValue("b_filter", 380.0, 140.0, p2));
+        if (dFilter != null) { nodes.Append(dFilter.ToNodeJsonValue("b_filter", 380.0, 140.0, p2)); }
 
         Dictionary<string, string> p3 = new Dictionary<string, string>();
         p3["outPath"] = "build/weekly_p0.xlsx";
         p3["sheet"] = "高优事项";
-        nodes.Append(dWriteXlsx.ToNodeJsonValue("b_xlsx", 740.0, 60.0, p3));
+        if (dWriteXlsx != null) { nodes.Append(dWriteXlsx.ToNodeJsonValue("b_xlsx", 740.0, 60.0, p3)); }
 
         Dictionary<string, string> p4 = new Dictionary<string, string>();
         p4["template"] = "本周 P0 任务共 {{count}} 项：\n{{input}}";
-        nodes.Append(dTpl.ToNodeJsonValue("b_msg", 740.0, 260.0, p4));
+        if (dTpl != null) { nodes.Append(dTpl.ToNodeJsonValue("b_msg", 740.0, 260.0, p4)); }
 
         JsonValue edges = JsonValue.NewArray();
         edges.Append(OfficeWorkflowPresets.MakeEdge("be1", "b_read", "rows", "b_filter", "rows", "json", ""));
@@ -367,21 +367,21 @@ public static class OfficeWorkflowPresets {
 
         Dictionary<string, string> p1 = new Dictionary<string, string>();
         p1["path"] = "clients.csv";
-        nodes.Append(dCsv.ToNodeJsonValue("c_csv", 40.0, 140.0, p1));
+        if (dCsv != null) { nodes.Append(dCsv.ToNodeJsonValue("c_csv", 40.0, 140.0, p1)); }
 
         Dictionary<string, string> p2 = new Dictionary<string, string>();
         p2["templateText"] = "服务合作协议\n甲方：{{客户}}\n金额：{{金额}}\n签署日期：{{日期}}";
         p2["outPath"] = "build/contract_out.docx";
-        nodes.Append(dDocx.ToNodeJsonValue("c_docx", 380.0, 60.0, p2));
+        if (dDocx != null) { nodes.Append(dDocx.ToNodeJsonValue("c_docx", 380.0, 60.0, p2)); }
 
         Dictionary<string, string> p3 = new Dictionary<string, string>();
         p3["outPath"] = "build/contract_out.pdf";
-        nodes.Append(dPdf.ToNodeJsonValue("c_pdf", 740.0, 60.0, p3));
+        if (dPdf != null) { nodes.Append(dPdf.ToNodeJsonValue("c_pdf", 740.0, 60.0, p3)); }
 
         Dictionary<string, string> p4 = new Dictionary<string, string>();
         p4["path"] = "build/contracts_archive.zbit";
         p4["table"] = "合同归档";
-        nodes.Append(dBt.ToNodeJsonValue("c_bt", 380.0, 280.0, p4));
+        if (dBt != null) { nodes.Append(dBt.ToNodeJsonValue("c_bt", 380.0, 280.0, p4)); }
 
         JsonValue edges = JsonValue.NewArray();
         edges.Append(OfficeWorkflowPresets.MakeEdge("ce1", "c_csv", "rows", "c_docx", "data", "json", ""));

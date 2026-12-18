@@ -202,7 +202,7 @@ public static class BitableWorkflowBridge {
             string ruleId = tParams != null ? tParams.Str("ruleId", "") : "";
             string ruleName = tParams != null ? tParams.Str("ruleName", trig.Str("title", "画布规则")) : "画布规则";
             string tableId = tParams != null ? tParams.Str("tableId", "") : "";
-            if (tableId == "" && model.ActiveTable() != null) { tableId = model.ActiveTable().id; }
+            if (tableId == "") { var activeTbl = model.ActiveTable(); if (activeTbl != null) { tableId = activeTbl.id; } }
 
             AutomationRule rule = null;
             if (ruleId != "") {
