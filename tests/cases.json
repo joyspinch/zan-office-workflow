@@ -1,0 +1,7 @@
+{
+  "workflow_catalog": {
+    "arc": true,
+    "out": "tests/conformance/workflow_catalog.out",
+    "src": "tests/conformance/workflow_catalog.zan"
+  }
+}
