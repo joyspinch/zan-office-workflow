@@ -5,7 +5,7 @@ description = "Headless office automation workflow engine on Zan.Workflow: XLSX/
 author = "Zan Team"
 license = "MIT"
 catalog = "Zan.Office.Workflow"
-capabilities = ["File", "Native", "Net", "Process", "Registry"]
+capabilities = ["File", "Native", "Net"]
 
 [dependencies]
 Zan.Bitable.Core = { version = "^1.0.0", source = "github:joyspinch/zan-bitable-core#main" }
