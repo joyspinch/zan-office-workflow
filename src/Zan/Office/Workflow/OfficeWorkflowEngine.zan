@@ -21,7 +21,33 @@ public delegate bool OfficeWorkflowWebhookSender(string method, string url, stri
 
 // 办公自动化无头工作流引擎工厂（零 GUI 依赖）。
 public static class OfficeWorkflowEngine {
+    internal const long MaxInputFileBytes = 268435456L;
     public static OfficeWorkflowWebhookSender customWebhookSender = null;
+
+    internal static byte[] ReadFileBounded(string path, out string err) {
+        err = "";
+        if (path == null || path == "") {
+            err = "文件路径为空";
+            return null;
+        }
+        if (!File.Exists(path)) {
+            err = "文件不存在：" + path;
+            return null;
+        }
+        if (File.zan_embed_has(path) == 0) {
+            long sz = File.GetSize64(path);
+            if (sz < 0L || sz > OfficeWorkflowEngine.MaxInputFileBytes) {
+                err = "文件过大或无法读取：" + path;
+                return null;
+            }
+        }
+        try {
+            return File.ReadAllBytes(path);
+        } catch (Exception ex) {
+            err = "读取文件异常：" + ex.Message;
+            return null;
+        }
+    }
 
     public static WorkflowRunner CreateRunner() {
         WorkflowRunner runner = new WorkflowRunner();
@@ -263,10 +289,11 @@ public class OfficeReadXlsxRunner : IWorkflowNodeRunner {
         string path = ctx.GetInput("path", "");
         if (path == "") { path = ctx.GetParam("path", ""); }
         path = path.Trim();
-        if (path == "" || !File.Exists(path)) {
-            return WorkflowNodeResult.Fail("XLSX 文件不存在：" + path);
+        string readErr = "";
+        byte[] bytes = OfficeWorkflowEngine.ReadFileBounded(path, out readErr);
+        if (bytes == null) {
+            return WorkflowNodeResult.Fail("XLSX " + readErr);
         }
-        byte[] bytes = File.ReadAllBytes(path);
         XlsxReader reader = new XlsxReader();
         Workbook wb = reader.Load(bytes);
         if (wb == null) {
@@ -389,10 +416,11 @@ public class OfficeReadCsvRunner : IWorkflowNodeRunner {
         string path = ctx.GetInput("path", "");
         if (path == "") { path = ctx.GetParam("path", ""); }
         path = path.Trim();
-        if (path == "" || !File.Exists(path)) {
-            return WorkflowNodeResult.Fail("CSV 文件不存在：" + path);
+        string readErr = "";
+        byte[] raw = OfficeWorkflowEngine.ReadFileBounded(path, out readErr);
+        if (raw == null) {
+            return WorkflowNodeResult.Fail("CSV " + readErr);
         }
-        byte[] raw = File.ReadAllBytes(path);
         string text = OfficeFileSave.DecodeText(raw);
         List<List<string>> rows = OfficeWorkflowEngine.ParseCsv(text);
         if (rows.Count == 0) {
@@ -555,8 +583,13 @@ public class OfficeDocxTemplateRunner : IWorkflowNodeRunner {
         DocDocument doc = null;
         DocxPackage passPkg = null;
         if (templatePath != "" && File.Exists(templatePath)) {
+            string tplErr = "";
+            byte[] tplBytes = OfficeWorkflowEngine.ReadFileBounded(templatePath, out tplErr);
+            if (tplBytes == null) {
+                return WorkflowNodeResult.Fail("模板 DOCX " + tplErr);
+            }
             DocxReader reader = new DocxReader();
-            doc = reader.Load(File.ReadAllBytes(templatePath));
+            doc = reader.Load(tplBytes);
             if (doc == null) {
                 return WorkflowNodeResult.Fail("读取模板 DOCX 失败：" + reader.error);
             }
@@ -615,15 +648,16 @@ public class OfficeExportPdfRunner : IWorkflowNodeRunner {
         string srcPath = ctx.GetInput("path", "").Trim();
         if (srcPath == "") { srcPath = ctx.GetParam("sourcePath", "").Trim(); }
         string outPath = ctx.GetParam("outPath", "").Trim();
-        if (srcPath == "" || !File.Exists(srcPath)) {
-            return WorkflowNodeResult.Fail("源文档不存在：" + srcPath);
+        string readErr = "";
+        byte[] bytes = OfficeWorkflowEngine.ReadFileBounded(srcPath, out readErr);
+        if (bytes == null) {
+            return WorkflowNodeResult.Fail("源文档" + readErr);
         }
         if (outPath == "") {
             outPath = srcPath + ".pdf";
         }
         OfficeWorkflowEngine.EnsureParentDir(outPath);
         string lower = srcPath.ToLower();
-        byte[] bytes = File.ReadAllBytes(srcPath);
         PdfExportResult res = null;
 
         if (lower.EndsWith(".xlsx")) {
