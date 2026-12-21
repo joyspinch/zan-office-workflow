@@ -106,9 +106,7 @@ public class OfficeNodeDef {
             prm.PutStr(pk, pv);
         }
         if (overrides != null) {
-            List<string> ks = overrides.Keys;
-            for (int i = 0; i < ks.Count; i = i + 1) {
-                string ok = ks[i];
+            foreach (string ok in overrides) {
                 bool exists = false;
                 for (int j = 0; j < this.paramKeys.Count; j = j + 1) {
                     if (this.paramKeys[j] == ok) { exists = true; break; }
@@ -125,6 +123,8 @@ public class OfficeNodeDef {
 
 // 办公自动化节点目录 + 预置 .zanflow.json 工厂（纯 headless）。
 public static class OfficeWorkflowPresets {
+    private static List<OfficeNodeDef> catalogCache = null;
+
     public static List<OfficeNodeDef> BuildCatalog() {
         List<OfficeNodeDef> list = new List<OfficeNodeDef>();
 
@@ -207,7 +207,10 @@ public static class OfficeWorkflowPresets {
 
     public static OfficeNodeDef FindNodeDef(string kind) {
         if (kind == null || kind == "") { return null; }
-        List<OfficeNodeDef> all = OfficeWorkflowPresets.BuildCatalog();
+        if (OfficeWorkflowPresets.catalogCache == null) {
+            OfficeWorkflowPresets.catalogCache = OfficeWorkflowPresets.BuildCatalog();
+        }
+        List<OfficeNodeDef> all = OfficeWorkflowPresets.catalogCache;
         for (int i = 0; i < all.Count; i = i + 1) {
             if (all[i].kind == kind) { return all[i]; }
         }
