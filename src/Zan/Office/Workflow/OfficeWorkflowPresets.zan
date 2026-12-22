@@ -123,6 +123,7 @@ public class OfficeNodeDef {
 
 // 办公自动化节点目录 + 预置 .zanflow.json 工厂（纯 headless）。
 public static class OfficeWorkflowPresets {
+    private static string catalogLock = "Zan.Office.Workflow.OfficeWorkflowPresets.catalogLock";
     private static List<OfficeNodeDef> catalogCache = null;
 
     public static List<OfficeNodeDef> BuildCatalog() {
@@ -207,10 +208,15 @@ public static class OfficeWorkflowPresets {
 
     public static OfficeNodeDef FindNodeDef(string kind) {
         if (kind == null || kind == "") { return null; }
-        if (OfficeWorkflowPresets.catalogCache == null) {
-            OfficeWorkflowPresets.catalogCache = OfficeWorkflowPresets.BuildCatalog();
-        }
         List<OfficeNodeDef> all = OfficeWorkflowPresets.catalogCache;
+        if (all == null) {
+            lock (OfficeWorkflowPresets.catalogLock) {
+                if (OfficeWorkflowPresets.catalogCache == null) {
+                    OfficeWorkflowPresets.catalogCache = OfficeWorkflowPresets.BuildCatalog();
+                }
+                all = OfficeWorkflowPresets.catalogCache;
+            }
+        }
         for (int i = 0; i < all.Count; i = i + 1) {
             if (all[i].kind == kind) { return all[i]; }
         }
