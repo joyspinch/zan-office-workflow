@@ -11,7 +11,6 @@ capabilities = ["File", "Net"]
 Zan.Bitable.Core = { version = "^1.0.0", source = "github:joyspinch/zan-bitable-core#main" }
 Zan.Docx = { version = "^1.0.0", source = "github:joyspinch/zan-docx#main" }
 Zan.Json = { version = "^1.0.0", source = "github:joyspinch/zan-json#main" }
-Zan.Net = { version = "^1.0.0", source = "github:joyspinch/zan-net#main" }
 Zan.Office.Core = { version = "^1.0.0", source = "github:joyspinch/zan-office-core#main" }
 Zan.Office.Pdf = { version = "^1.0.0", source = "github:joyspinch/zan-office-pdf#main" }
 Zan.Pptx = { version = "^1.0.0", source = "github:joyspinch/zan-pptx#main" }
