@@ -100,8 +100,9 @@ public class OfficeNodeDef {
         for (int i = 0; i < this.paramKeys.Count; i = i + 1) {
             string pk = this.paramKeys[i];
             string pv = this.paramDefaults[i];
-            if (overrides != null && overrides.ContainsKey(pk)) {
-                pv = overrides[pk];
+            string ov = null;
+            if (overrides != null && overrides.TryGetValue(pk, out ov)) {
+                pv = ov;
             }
             prm.PutStr(pk, pv);
         }

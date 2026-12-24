@@ -323,9 +323,9 @@ public static class BitableWorkflowBridge {
             rule.condValue = "";
             string curId = doc.Str(trig, "id", "");
             int guard = 0;
-            while (guard < 6 && nextNodeOf.ContainsKey(curId)) {
+            string nxtId = "";
+            while (guard < 6 && nextNodeOf.TryGetValue(curId, out nxtId)) {
                 guard = guard + 1;
-                string nxtId = nextNodeOf[curId];
                 curId = nxtId;
                 int nxt = -1;
                 if (!nodeById.TryGetValue(nxtId, out nxt) || nxt < 0) { break; }
