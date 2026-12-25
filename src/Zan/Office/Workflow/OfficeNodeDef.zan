@@ -1,0 +1,107 @@
+using System;
+using System.Collections.Generic;
+using Zan.Json;
+namespace Zan.Office.Workflow;
+
+public class OfficeNodeDef {
+    public string kind;
+    public string category;
+    public string title;
+    public string subtitle;
+    public string groupName;
+    public List<OfficeNodePortDef> inputs;
+    public List<OfficeNodePortDef> outputs;
+    public List<string> paramKeys;
+    public List<string> paramDefaults;
+    public List<string> paramHints;
+
+    public OfficeNodeDef(string kind, string category, string title, string subtitle, string groupName) {
+        this.kind = kind == null ? "custom" : kind;
+        this.category = category == null ? "action" : category;
+        this.title = title == null ? "" : title;
+        this.subtitle = subtitle == null ? "" : subtitle;
+        this.groupName = groupName == null ? "办公" : groupName;
+        this.inputs = new List<OfficeNodePortDef>();
+        this.outputs = new List<OfficeNodePortDef>();
+        this.paramKeys = new List<string>();
+        this.paramDefaults = new List<string>();
+        this.paramHints = new List<string>();
+    }
+
+    public OfficeNodeDef In(string id, string label, string dataType) {
+        this.inputs.Add(new OfficeNodePortDef(id, label, dataType, false));
+        return this;
+    }
+
+    public OfficeNodeDef Out(string id, string label, string dataType) {
+        this.outputs.Add(new OfficeNodePortDef(id, label, dataType, false));
+        return this;
+    }
+
+    public OfficeNodeDef Param(string key, string defVal, string hint) {
+        this.paramKeys.Add(key == null ? "" : key);
+        this.paramDefaults.Add(defVal == null ? "" : defVal);
+        this.paramHints.Add(hint == null ? "" : hint);
+        return this;
+    }
+
+    public JsonValue ToNodeJsonValue(string nodeId, double x, double y, Dictionary<string, string> overrides) {
+        JsonValue jo = JsonValue.NewObject();
+        jo.PutStr("id", nodeId);
+        jo.PutStr("kind", this.kind);
+        jo.PutStr("category", this.category);
+        jo.PutStr("title", this.title);
+        if (this.subtitle != "") { jo.PutStr("subtitle", this.subtitle); }
+        jo.PutDouble("x", x);
+        jo.PutDouble("y", y);
+        jo.PutDouble("width", 256.0);
+
+        JsonValue ins = JsonValue.NewArray();
+        for (int i = 0; i < this.inputs.Count; i = i + 1) {
+            OfficeNodePortDef p = this.inputs[i];
+            JsonValue jp = JsonValue.NewObject();
+            jp.PutStr("id", p.id);
+            jp.PutStr("label", p.label);
+            jp.PutStr("dataType", p.dataType);
+            if (p.multiple) { jp.PutBool("multiple", true); }
+            ins.Append(jp);
+        }
+        jo.Put("inputs", ins);
+
+        JsonValue outs = JsonValue.NewArray();
+        for (int i = 0; i < this.outputs.Count; i = i + 1) {
+            OfficeNodePortDef p = this.outputs[i];
+            JsonValue jp = JsonValue.NewObject();
+            jp.PutStr("id", p.id);
+            jp.PutStr("label", p.label);
+            jp.PutStr("dataType", p.dataType);
+            if (p.multiple) { jp.PutBool("multiple", true); }
+            outs.Append(jp);
+        }
+        jo.Put("outputs", outs);
+
+        JsonValue prm = JsonValue.NewObject();
+        for (int i = 0; i < this.paramKeys.Count; i = i + 1) {
+            string pk = this.paramKeys[i];
+            string pv = this.paramDefaults[i];
+            string ov = null;
+            if (overrides != null && overrides.TryGetValue(pk, out ov)) {
+                pv = ov;
+            }
+            prm.PutStr(pk, pv);
+        }
+        if (overrides != null) {
+            foreach (string ok in overrides) {
+                bool exists = false;
+                for (int j = 0; j < this.paramKeys.Count; j = j + 1) {
+                    if (this.paramKeys[j] == ok) { exists = true; break; }
+                }
+                if (!exists) {
+                    prm.PutStr(ok, overrides[ok]);
+                }
+            }
+        }
+        jo.Put("params", prm);
+        return jo;
+    }
+}

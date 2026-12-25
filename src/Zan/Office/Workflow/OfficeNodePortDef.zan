@@ -1,0 +1,19 @@
+using System;
+using System.Collections.Generic;
+using Zan.Json;
+namespace Zan.Office.Workflow;
+
+// 办公工作流节点目录项（供 UI 左侧节点面板与无头校验共用，单一事实源）。
+public class OfficeNodePortDef {
+    public string id;
+    public string label;
+    public string dataType;
+    public bool multiple;
+
+    public OfficeNodePortDef(string id, string label, string dataType, bool multiple) {
+        this.id = id == null ? "port" : id;
+        this.label = label == null ? "" : label;
+        this.dataType = dataType == null ? "any" : dataType;
+        this.multiple = multiple;
+    }
+}
