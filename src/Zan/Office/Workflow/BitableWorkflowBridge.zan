@@ -41,7 +41,7 @@ class BitableAutomationRunner : IWorkflowNodeRunner {
                 tidIn = doc.Str(doc.root, "tableId", "");
                 recIdIn = doc.Str(doc.root, "recordId", "");
             }
-        } catch (Exception) { }
+        } catch (Exception catchEx) { Console.ErrorWriteLine("[BitableWorkflowBridge] " + catchEx.Message); }
 
         BitableTable targetTbl = tidIn != "" ? this.model.GetTable(tidIn) : this.model.ActiveTable();
         if (targetTbl == null) { return WorkflowNodeResult.Fail("未找到数据表"); }
