@@ -286,7 +286,7 @@ public static class OfficeWorkflowEngine {
         byte[] bytes = OfficeWorkflowEngine.ReadFileBounded(path, out readErr);
         if (readErr != "") { return WorkflowNodeResult.Fail("XLSX " + readErr); }
         XlsxReader reader = new XlsxReader();
-        Workbook wb = reader.Load(bytes);
+        Workbook? wb = reader.Load(bytes);
         if (wb == null) { return WorkflowNodeResult.Fail("读取 XLSX 失败：" + reader.error); }
         string sheetName = ctx.GetParam("sheet", "").Trim();
         Sheet? sh = sheetName != "" ? wb.GetSheetByName(sheetName) : (wb.SheetCount > 0 ? wb.SheetAt(0) : null);
@@ -335,7 +335,7 @@ public static class OfficeWorkflowEngine {
         if (doc == null) { return WorkflowNodeResult.Fail(parseErr); }
 
         Workbook wb = new Workbook();
-        Sheet sh = wb.SheetCount > 0 ? wb.SheetAt(0) : wb.AddSheet(sheetName);
+        Sheet? sh = wb.SheetCount > 0 ? wb.SheetAt(0) : wb.AddSheet(sheetName);
         if (sh == null) { return WorkflowNodeResult.Fail("创建工作表失败"); }
         if (sh.name != sheetName && Workbook.IsValidSheetName(sheetName)) {
             wb.RenameSheet(sh.id, sheetName);
@@ -386,7 +386,7 @@ public static class OfficeWorkflowEngine {
         }
 
         XlsxWriter writer = new XlsxWriter();
-        byte[] bytes = writer.Save(wb);
+        byte[]? bytes = writer.Save(wb);
         if (bytes == null) { return WorkflowNodeResult.Fail("写出 XLSX 失败：" + writer.error); }
         OfficeWorkflowEngine.EnsureParentDir(outPath);
         string saveErr = "";
@@ -587,7 +587,7 @@ public static class OfficeWorkflowEngine {
 
         DocxWriter writer = new DocxWriter();
         if (passPkg != null) { writer.package = passPkg; }
-        byte[] bytes = writer.Save(doc);
+        byte[]? bytes = writer.Save(doc);
         if (bytes == null) { return WorkflowNodeResult.Fail("写出 DOCX 失败：" + writer.error); }
         OfficeWorkflowEngine.EnsureParentDir(outPath);
         string saveErr = "";
@@ -630,17 +630,17 @@ public static class OfficeWorkflowEngine {
 
         if (lower.EndsWith(".xlsx")) {
             XlsxReader r = new XlsxReader();
-            Workbook wb = r.Load(bytes);
+            Workbook? wb = r.Load(bytes);
             if (wb == null) { return WorkflowNodeResult.Fail("解析 XLSX 失败：" + r.error); }
             res = XlsxPdfExporter.Export(wb, outPath);
         } else if (lower.EndsWith(".docx")) {
             DocxReader r = new DocxReader();
-            DocDocument doc = r.Load(bytes);
+            DocDocument? doc = r.Load(bytes);
             if (doc == null) { return WorkflowNodeResult.Fail("解析 DOCX 失败：" + r.error); }
             res = DocxPdfExporter.Export(doc, outPath);
         } else if (lower.EndsWith(".pptx")) {
             PptxReader r = new PptxReader();
-            Presentation pres = r.Load(bytes);
+            Presentation? pres = r.Load(bytes);
             if (pres == null) { return WorkflowNodeResult.Fail("解析 PPTX 失败：" + r.error); }
             res = PptxPdfExporter.Export(pres, outPath);
         } else {
