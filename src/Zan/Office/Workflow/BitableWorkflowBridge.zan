@@ -18,7 +18,7 @@ class BitableAutomationRunner : IWorkflowNodeRunner {
         if (this.model == null) { return WorkflowNodeResult.Fail("未绑定多维表"); }
         if (ctx.Kind == "bitable_trigger") {
             string tid = ctx.GetParam("tableId", "");
-            BitableTable tbl = tid != "" ? this.model.GetTable(tid) : this.model.ActiveTable();
+            BitableTable? tbl = tid != "" ? this.model.GetTable(tid) : this.model.ActiveTable();
             if (tbl == null) { return WorkflowNodeResult.Fail("未找到数据表：" + tid); }
             string rid = tbl.records.Count > 0 ? tbl.records[0].id : "";
             string payload = new JsonWriter().Obj()
@@ -43,7 +43,7 @@ class BitableAutomationRunner : IWorkflowNodeRunner {
             }
         } catch (Exception catchEx) { Console.ErrorWriteLine("[BitableWorkflowBridge] " + catchEx.Message); }
 
-        BitableTable targetTbl = tidIn != "" ? this.model.GetTable(tidIn) : this.model.ActiveTable();
+        BitableTable? targetTbl = tidIn != "" ? this.model.GetTable(tidIn) : this.model.ActiveTable();
         if (targetTbl == null) { return WorkflowNodeResult.Fail("未找到数据表"); }
 
         if (ctx.Kind == "bitable_condition") {
@@ -73,11 +73,11 @@ class BitableAutomationRunner : IWorkflowNodeRunner {
         }
 
         string ruleId = ctx.GetParam("ruleId", "");
-        AutomationRule rule = null;
+        AutomationRule? rule = null;
         for (int i = 0; i < this.model.automations.Count; i = i + 1) {
             if (this.model.automations[i].id == ruleId) { rule = this.model.automations[i]; break; }
         }
-        BitableRecord rec = recIdIn != "" ? targetTbl.GetRecord(recIdIn) : (targetTbl.records.Count > 0 ? targetTbl.records[0] : null);
+        BitableRecord? rec = recIdIn != "" ? targetTbl.GetRecord(recIdIn) : (targetTbl.records.Count > 0 ? targetTbl.records[0] : null);
         if (rec == null) { return WorkflowNodeResult.Success("无匹配记录可跳过"); }
         int fired = 0;
         if (rule != null && rule.enabled) {
@@ -115,7 +115,7 @@ public static class BitableWorkflowBridge {
             for (int i = 0; i < model.automations.Count; i = i + 1) {
                 AutomationRule rule = model.automations[i];
                 if (rule == null) { continue; }
-                BitableTable tbl = rule.tableId != "" ? model.GetTable(rule.tableId) : model.ActiveTable();
+                BitableTable? tbl = rule.tableId != "" ? model.GetTable(rule.tableId) : model.ActiveTable();
                 string tblName = tbl != null ? tbl.name : (rule.tableId != "" ? rule.tableId : "默认表");
 
                 string trigId = "bt_trig_" + rule.id;
@@ -239,7 +239,7 @@ public static class BitableWorkflowBridge {
         updatedCount = 0;
         addedCount = 0;
         if (model == null || workflowJson == null || workflowJson.Trim() == "") { return false; }
-        JsonDoc doc = null;
+        JsonDoc? doc = null;
         try { doc = JsonDoc.Parse(workflowJson); } catch (Exception) { return false; }
         if (doc == null || doc.root < 0 || doc.KindAt(doc.root) != 5) { return false; }
 
@@ -288,20 +288,22 @@ public static class BitableWorkflowBridge {
             string ruleName = hasTp ? doc.Str(tParams, "ruleName", doc.Str(trig, "title", "画布规则")) : "画布规则";
             string tableId = hasTp ? doc.Str(tParams, "tableId", "") : "";
             if (tableId == "") {
-                BitableTable activeTbl = model.ActiveTable();
+                BitableTable? activeTbl = model.ActiveTable();
                 if (activeTbl != null) { tableId = activeTbl.id; }
             }
 
-            AutomationRule rule = null;
+            AutomationRule? existingRule = null;
             if (ruleId != "") {
                 for (int r = 0; r < model.automations.Count; r = r + 1) {
-                    if (model.automations[r].id == ruleId) { rule = model.automations[r]; break; }
+                    if (model.automations[r].id == ruleId) { existingRule = model.automations[r]; break; }
                 }
             }
-            bool isNew = false;
-            if (rule == null) {
+            bool isNew = existingRule == null;
+            AutomationRule rule;
+            if (existingRule != null) {
+                rule = existingRule;
+            } else {
                 rule = model.AddAutomationRule(ruleName, tableId);
-                isNew = true;
             }
             rule.name = ruleName;
             rule.tableId = tableId;
@@ -410,7 +412,7 @@ public static class BitableWorkflowBridge {
                         outs.Append(BitableWorkflowBridge.PortObj(f.id, f.name + " [" + FieldKindUtil.Label(f.kind) + "]", pType));
                         shownFields = shownFields + 1;
                         if (f.kind == FieldKind.Relation && f.relationTableId != "" && f.relationTableId != t.id) {
-                            BitableTable target = model.GetTable(f.relationTableId);
+                            BitableTable? target = model.GetTable(f.relationTableId);
                             if (target != null) {
                                 edges.Append(BitableWorkflowBridge.EdgeObj(
                                     "rel_" + Convert.ToString(edgeSeq),
@@ -473,10 +475,10 @@ public static class BitableWorkflowBridge {
         return e;
     }
 
-    private static string FieldNameOrId(BitableTable tbl, string fieldId, string fallback) {
+    private static string FieldNameOrId(BitableTable? tbl, string fieldId, string fallback) {
         if (fieldId == null || fieldId == "") { return fallback; }
         if (tbl != null) {
-            FieldDef f = tbl.GetField(fieldId);
+            FieldDef? f = tbl.GetField(fieldId);
             if (f != null && f.name != "") { return f.name; }
         }
         return fieldId;

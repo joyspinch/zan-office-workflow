@@ -26,30 +26,37 @@ class OfficeBuiltinRunner : IWorkflowNodeRunner {
 // 办公自动化无头工作流引擎工厂（零 GUI 依赖）。
 public static class OfficeWorkflowEngine {
     internal const long MaxInputFileBytes = 268435456L;
-    public static OfficeWorkflowWebhookSender customWebhookSender = null;
+    private static bool DefaultWebhookSentinel(string method, string url, string body, string headers, string[] statusOut) {
+        if (statusOut != null && statusOut.Length > 0) { statusOut[0] = "__ZAN_DEFAULT_WEBHOOK__"; }
+        return false;
+    }
+    public static OfficeWorkflowWebhookSender customWebhookSender = OfficeWorkflowEngine.DefaultWebhookSentinel;
+    public static void ClearCustomWebhookSender() {
+        OfficeWorkflowEngine.customWebhookSender = OfficeWorkflowEngine.DefaultWebhookSentinel;
+    }
 
     internal static byte[] ReadFileBounded(string path, out string err) {
         err = "";
         if (path == null || path == "") {
             err = "文件路径为空";
-            return null;
+            return new byte[0];
         }
         if (!File.Exists(path)) {
             err = "文件不存在：" + path;
-            return null;
+            return new byte[0];
         }
         if (File.zan_embed_has(path) == 0) {
             long sz = File.GetSize64(path);
             if (sz < 0L || sz > OfficeWorkflowEngine.MaxInputFileBytes) {
                 err = "文件过大或无法读取：" + path;
-                return null;
+                return new byte[0];
             }
         }
         try {
             return File.ReadAllBytes(path);
         } catch (Exception ex) {
             err = "读取文件异常：" + ex.Message;
-            return null;
+            return new byte[0];
         }
     }
 
@@ -164,7 +171,7 @@ public static class OfficeWorkflowEngine {
 
     internal static void ExtractRowVars(string jsonText, Dictionary<string, string> dest) {
         if (jsonText == null || jsonText.Trim() == "" || dest == null) { return; }
-        JsonDoc doc = null;
+        JsonDoc? doc = null;
         try { doc = JsonDoc.Parse(jsonText); } catch (Exception) { return; }
         if (doc == null || doc.root < 0) { return; }
         int r = doc.root;
@@ -257,11 +264,11 @@ public static class OfficeWorkflowEngine {
         return a.ToLower().IndexOf(t.ToLower()) >= 0;
     }
 
-    private static JsonDoc ParseRowsArray(WorkflowRunContext ctx, out string err) {
+    private static JsonDoc? ParseRowsArray(WorkflowRunContext ctx, out string err) {
         err = "";
         string rowsJson = ctx.GetInput("rows", "");
         if (rowsJson == "") { rowsJson = ctx.GetParam("rows", "[]"); }
-        JsonDoc doc = null;
+        JsonDoc? doc = null;
         try { doc = JsonDoc.Parse(rowsJson); } catch (Exception) { doc = null; }
         if (doc == null || doc.root < 0 || doc.KindAt(doc.root) != 4) {
             err = "输入 rows 不是合法 JSON 数组";
@@ -277,12 +284,12 @@ public static class OfficeWorkflowEngine {
         path = path.Trim();
         string readErr = "";
         byte[] bytes = OfficeWorkflowEngine.ReadFileBounded(path, out readErr);
-        if (bytes == null) { return WorkflowNodeResult.Fail("XLSX " + readErr); }
+        if (readErr != "") { return WorkflowNodeResult.Fail("XLSX " + readErr); }
         XlsxReader reader = new XlsxReader();
         Workbook wb = reader.Load(bytes);
         if (wb == null) { return WorkflowNodeResult.Fail("读取 XLSX 失败：" + reader.error); }
         string sheetName = ctx.GetParam("sheet", "").Trim();
-        Sheet sh = sheetName != "" ? wb.GetSheetByName(sheetName) : (wb.SheetCount > 0 ? wb.SheetAt(0) : null);
+        Sheet? sh = sheetName != "" ? wb.GetSheetByName(sheetName) : (wb.SheetCount > 0 ? wb.SheetAt(0) : null);
         if (sh == null) { return WorkflowNodeResult.Fail("未找到工作表：" + sheetName); }
 
         int maxCol = sh.maxCol < 0 ? 0 : sh.maxCol;
@@ -324,7 +331,7 @@ public static class OfficeWorkflowEngine {
         string sheetName = ctx.GetParam("sheet", "Sheet1").Trim();
         if (sheetName == "") { sheetName = "Sheet1"; }
         string parseErr = "";
-        JsonDoc doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
+        JsonDoc? doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
         if (doc == null) { return WorkflowNodeResult.Fail(parseErr); }
 
         Workbook wb = new Workbook();
@@ -399,7 +406,7 @@ public static class OfficeWorkflowEngine {
         path = path.Trim();
         string readErr = "";
         byte[] raw = OfficeWorkflowEngine.ReadFileBounded(path, out readErr);
-        if (raw == null) { return WorkflowNodeResult.Fail("CSV " + readErr); }
+        if (readErr != "") { return WorkflowNodeResult.Fail("CSV " + readErr); }
         List<List<string>> rows = BitableXlsxBridge.ParseCsvRows(OfficeFileSave.DecodeText(raw));
         if (rows.Count == 0) {
             return WorkflowNodeResult.Success("0 行")
@@ -434,7 +441,7 @@ public static class OfficeWorkflowEngine {
         string outPath = ctx.GetParam("outPath", "").Trim();
         if (outPath == "") { return WorkflowNodeResult.Fail("未指定输出 outPath"); }
         string parseErr = "";
-        JsonDoc doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
+        JsonDoc? doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
         if (doc == null) { return WorkflowNodeResult.Fail(parseErr); }
 
         List<string> cols = new List<string>();
@@ -484,7 +491,7 @@ public static class OfficeWorkflowEngine {
     // 5. 条件筛选与行汇总（JsonDoc 零 DOM 过滤 + WriteSlot 原样流式输出）。
     private static WorkflowNodeResult RunFilterRows(WorkflowRunContext ctx) {
         string parseErr = "";
-        JsonDoc doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
+        JsonDoc? doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
         if (doc == null) { return WorkflowNodeResult.Fail(parseErr); }
 
         string field = ctx.GetParam("field", "").Trim();
@@ -553,12 +560,12 @@ public static class OfficeWorkflowEngine {
         }
         OfficeWorkflowEngine.ParseVarsLines(ctx.GetParam("vars", ""), vars);
 
-        DocDocument doc = null;
-        DocxPackage passPkg = null;
+        DocDocument? doc = null;
+        DocxPackage? passPkg = null;
         if (templatePath != "" && File.Exists(templatePath)) {
             string tplErr = "";
             byte[] tplBytes = OfficeWorkflowEngine.ReadFileBounded(templatePath, out tplErr);
-            if (tplBytes == null) { return WorkflowNodeResult.Fail("模板 DOCX " + tplErr); }
+            if (tplErr != "") { return WorkflowNodeResult.Fail("模板 DOCX " + tplErr); }
             DocxReader reader = new DocxReader();
             doc = reader.Load(tplBytes);
             if (doc == null) { return WorkflowNodeResult.Fail("读取模板 DOCX 失败：" + reader.error); }
@@ -579,7 +586,7 @@ public static class OfficeWorkflowEngine {
         }
 
         DocxWriter writer = new DocxWriter();
-        writer.package = passPkg;
+        if (passPkg != null) { writer.package = passPkg; }
         byte[] bytes = writer.Save(doc);
         if (bytes == null) { return WorkflowNodeResult.Fail("写出 DOCX 失败：" + writer.error); }
         OfficeWorkflowEngine.EnsureParentDir(outPath);
@@ -615,11 +622,11 @@ public static class OfficeWorkflowEngine {
         string outPath = ctx.GetParam("outPath", "").Trim();
         string readErr = "";
         byte[] bytes = OfficeWorkflowEngine.ReadFileBounded(srcPath, out readErr);
-        if (bytes == null) { return WorkflowNodeResult.Fail("源文档" + readErr); }
+        if (readErr != "") { return WorkflowNodeResult.Fail("源文档" + readErr); }
         if (outPath == "") { outPath = srcPath + ".pdf"; }
         OfficeWorkflowEngine.EnsureParentDir(outPath);
         string lower = srcPath.ToLower();
-        PdfExportResult res = null;
+        PdfExportResult? res = null;
 
         if (lower.EndsWith(".xlsx")) {
             XlsxReader r = new XlsxReader();
@@ -656,10 +663,10 @@ public static class OfficeWorkflowEngine {
         if (path == "") { path = ctx.GetParam("path", "").Trim(); }
         if (path == "" || !File.Exists(path)) { return WorkflowNodeResult.Fail("多维表文件不存在：" + path); }
         string loadErr = "";
-        BitableBase model = BitableCodec.LoadFile(path, out loadErr);
+        BitableBase? model = BitableCodec.LoadFile(path, out loadErr);
         if (model == null) { return WorkflowNodeResult.Fail("读取多维表失败：" + loadErr); }
         string tableKey = ctx.GetParam("table", "").Trim();
-        BitableTable tbl = null;
+        BitableTable? tbl = null;
         if (tableKey != "") {
             tbl = model.GetTable(tableKey);
             if (tbl == null) {
@@ -679,7 +686,7 @@ public static class OfficeWorkflowEngine {
             w.Obj().Set("_recordId", rec.id);
             for (int fi = 0; fi < tbl.fields.Count; fi = fi + 1) {
                 FieldDef f = tbl.fields[fi];
-                CellData cd = rec.GetCell(f.id);
+                CellData? cd = rec.GetCell(f.id);
                 w.Set(f.name, cd != null ? cd.DisplayText(f) : "");
             }
             w.EndObj();
@@ -699,10 +706,10 @@ public static class OfficeWorkflowEngine {
         string tableName = ctx.GetParam("table", "归档记录").Trim();
         if (tableName == "") { tableName = "归档记录"; }
         string parseErr = "";
-        JsonDoc doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
+        JsonDoc? doc = OfficeWorkflowEngine.ParseRowsArray(ctx, out parseErr);
         if (doc == null) { return WorkflowNodeResult.Fail(parseErr); }
 
-        BitableBase model = null;
+        BitableBase? model = null;
         if (File.Exists(path)) {
             string loadErr = "";
             model = BitableCodec.LoadFile(path, out loadErr);
@@ -711,16 +718,19 @@ public static class OfficeWorkflowEngine {
             model = new BitableBase(Path.GetFileNameWithoutExtension(path));
         }
 
-        BitableTable tbl = null;
+        BitableTable? foundTbl = null;
         for (int i = 0; i < model.tables.Count; i = i + 1) {
             if (model.tables[i].name == tableName || model.tables[i].id == tableName) {
-                tbl = model.tables[i];
+                foundTbl = model.tables[i];
                 break;
             }
         }
-        if (tbl == null) {
+        BitableTable tbl;
+        if (foundTbl == null) {
             tbl = model.AddTable(tableName);
             tbl.AddView("表格视图", ViewKind.Grid);
+        } else {
+            tbl = foundTbl;
         }
 
         int n = doc.Count(doc.root);
@@ -733,8 +743,8 @@ public static class OfficeWorkflowEngine {
                 while (p >= 0) {
                     string key = doc.PropertyName(p);
                     if (key != null && key != "" && key != "_recordId") {
-                        FieldDef f = tbl.FindFieldByName(key);
-                        if (f == null) { f = tbl.AddField(key, FieldKind.Text); }
+                        FieldDef? found = tbl.FindFieldByName(key);
+                        FieldDef f = found != null ? found : tbl.AddField(key, FieldKind.Text);
                         int vs = doc.PropertyValue(p);
                         string sv = vs >= 0 ? doc.StrAt(vs, "") : "";
                         if (f.kind == FieldKind.Number) {
@@ -795,10 +805,12 @@ public static class OfficeWorkflowEngine {
         if (OfficeWorkflowEngine.customWebhookSender != null) {
             string[] box = new string[] { "" };
             bool ok = OfficeWorkflowEngine.customWebhookSender(method, url, payload, headers, box);
-            if (!ok) { return WorkflowNodeResult.Fail("Webhook 失败：" + box[0]); }
-            return WorkflowNodeResult.Success(box[0] != "" ? box[0] : "HTTP 200")
-                .SetOutput("status", box[0])
-                .SetOutput("default", box[0]);
+            if (box[0] != "__ZAN_DEFAULT_WEBHOOK__") {
+                if (!ok) { return WorkflowNodeResult.Fail("Webhook 失败：" + box[0]); }
+                return WorkflowNodeResult.Success(box[0] != "" ? box[0] : "HTTP 200")
+                    .SetOutput("status", box[0])
+                    .SetOutput("default", box[0]);
+            }
         }
 
         string statusOut = "";

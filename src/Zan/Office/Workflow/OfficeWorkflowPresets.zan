@@ -8,7 +8,7 @@ namespace Zan.Office.Workflow;
 // 办公自动化节点目录 + 预置 .zanflow.json 工厂（纯 headless）。
 public static class OfficeWorkflowPresets {
     private static string catalogLock = "Zan.Office.Workflow.OfficeWorkflowPresets.catalogLock";
-    private static List<OfficeNodeDef> catalogCache = null;
+    private static List<OfficeNodeDef>? catalogCache = null;
 
     public static List<OfficeNodeDef> BuildCatalog() {
         List<OfficeNodeDef> list = new List<OfficeNodeDef>();
@@ -90,17 +90,20 @@ public static class OfficeWorkflowPresets {
         return list;
     }
 
-    public static OfficeNodeDef FindNodeDef(string kind) {
+    public static OfficeNodeDef? FindNodeDef(string kind) {
         if (kind == null || kind == "") { return null; }
-        List<OfficeNodeDef> all = OfficeWorkflowPresets.catalogCache;
+        List<OfficeNodeDef>? all = OfficeWorkflowPresets.catalogCache;
         if (all == null) {
             lock (OfficeWorkflowPresets.catalogLock) {
-                if (OfficeWorkflowPresets.catalogCache == null) {
-                    OfficeWorkflowPresets.catalogCache = OfficeWorkflowPresets.BuildCatalog();
+                List<OfficeNodeDef>? cached = OfficeWorkflowPresets.catalogCache;
+                if (cached == null) {
+                    cached = OfficeWorkflowPresets.BuildCatalog();
+                    OfficeWorkflowPresets.catalogCache = cached;
                 }
-                all = OfficeWorkflowPresets.catalogCache;
+                all = cached;
             }
         }
+        if (all == null) { return null; }
         for (int i = 0; i < all.Count; i = i + 1) {
             if (all[i].kind == kind) { return all[i]; }
         }
@@ -160,10 +163,10 @@ public static class OfficeWorkflowPresets {
             "读取 Excel 数据 -> 按条件筛选 -> 套打 Word 汇报 -> 导出 PDF");
 
         JsonValue nodes = JsonValue.NewArray();
-        OfficeNodeDef dRead = OfficeWorkflowPresets.FindNodeDef("office_read_xlsx");
-        OfficeNodeDef dFilter = OfficeWorkflowPresets.FindNodeDef("office_filter_rows");
-        OfficeNodeDef dDocx = OfficeWorkflowPresets.FindNodeDef("office_docx_template");
-        OfficeNodeDef dPdf = OfficeWorkflowPresets.FindNodeDef("office_export_pdf");
+        OfficeNodeDef? dRead = OfficeWorkflowPresets.FindNodeDef("office_read_xlsx");
+        OfficeNodeDef? dFilter = OfficeWorkflowPresets.FindNodeDef("office_filter_rows");
+        OfficeNodeDef? dDocx = OfficeWorkflowPresets.FindNodeDef("office_docx_template");
+        OfficeNodeDef? dPdf = OfficeWorkflowPresets.FindNodeDef("office_export_pdf");
 
         Dictionary<string, string> p1 = new Dictionary<string, string>();
         p1["path"] = "sales_q4.xlsx";
@@ -207,10 +210,10 @@ public static class OfficeWorkflowPresets {
             "读取 .zbit 多维表 -> 过滤高优项 -> 导出 Excel 周报 & 组装播报通知");
 
         JsonValue nodes = JsonValue.NewArray();
-        OfficeNodeDef dRead = OfficeWorkflowPresets.FindNodeDef("office_bitable_read");
-        OfficeNodeDef dFilter = OfficeWorkflowPresets.FindNodeDef("office_filter_rows");
-        OfficeNodeDef dWriteXlsx = OfficeWorkflowPresets.FindNodeDef("office_write_xlsx");
-        OfficeNodeDef dTpl = OfficeWorkflowPresets.FindNodeDef("office_text_template");
+        OfficeNodeDef? dRead = OfficeWorkflowPresets.FindNodeDef("office_bitable_read");
+        OfficeNodeDef? dFilter = OfficeWorkflowPresets.FindNodeDef("office_filter_rows");
+        OfficeNodeDef? dWriteXlsx = OfficeWorkflowPresets.FindNodeDef("office_write_xlsx");
+        OfficeNodeDef? dTpl = OfficeWorkflowPresets.FindNodeDef("office_text_template");
 
         Dictionary<string, string> p1 = new Dictionary<string, string>();
         p1["path"] = "project.zbit";
@@ -253,10 +256,10 @@ public static class OfficeWorkflowPresets {
             "读取 CSV 客户信息 -> 生成 Word 合同 -> 导出 PDF -> 写入多维表归档");
 
         JsonValue nodes = JsonValue.NewArray();
-        OfficeNodeDef dCsv = OfficeWorkflowPresets.FindNodeDef("office_read_csv");
-        OfficeNodeDef dDocx = OfficeWorkflowPresets.FindNodeDef("office_docx_template");
-        OfficeNodeDef dPdf = OfficeWorkflowPresets.FindNodeDef("office_export_pdf");
-        OfficeNodeDef dBt = OfficeWorkflowPresets.FindNodeDef("office_bitable_append");
+        OfficeNodeDef? dCsv = OfficeWorkflowPresets.FindNodeDef("office_read_csv");
+        OfficeNodeDef? dDocx = OfficeWorkflowPresets.FindNodeDef("office_docx_template");
+        OfficeNodeDef? dPdf = OfficeWorkflowPresets.FindNodeDef("office_export_pdf");
+        OfficeNodeDef? dBt = OfficeWorkflowPresets.FindNodeDef("office_bitable_append");
 
         Dictionary<string, string> p1 = new Dictionary<string, string>();
         p1["path"] = "clients.csv";
