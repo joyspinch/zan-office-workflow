@@ -13,8 +13,6 @@ using Zan.Workflow;
 
 namespace Zan.Office.Workflow;
 
-// 可注入 Webhook 派发钩子（默认真实 HTTP 请求，单测可注入离线桩）。
-public delegate bool OfficeWorkflowWebhookSender(string method, string url, string body, string headers, string[] statusOut);
 
 // 统一内置节点分发器（替代原先 11 个单方法空壳 *Runner 包装类）。
 class OfficeBuiltinRunner : IWorkflowNodeRunner {
